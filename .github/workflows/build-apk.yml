@@ -34,7 +34,7 @@ jobs:
 
       - name: Verify Veltrix v1.0 Source
         run: |
-          grep -E "namespace|applicationId|versionCode|versionName|aria2c" android-project/app/build.gradle.kts
+          grep -E "namespace|applicationId|versionCode|versionName|abiFilters|aria2c" android-project/app/build.gradle.kts
           cat android-project/app/src/main/res/values/strings.xml
           grep -n "READ_MEDIA_AUDIO\|ACCESS_FINE_LOCATION" android-project/app/src/main/AndroidManifest.xml
           grep -n "PickMultipleVisualMedia\|LiveCricketWidget\|REQUEST_READ_AUDIO\|openExploreHub" android-project/app/src/main/java/com/veltrix/superapp/MainActivity.kt
@@ -61,6 +61,10 @@ jobs:
       - name: Rename APK to Veltrix-v1.0-NEW.apk
         run: |
           cp android-project/app/build/outputs/apk/debug/app-debug.apk android-project/app/build/outputs/apk/debug/Veltrix-v1.0-NEW.apk
+          APK_SIZE=$(du -sh android-project/app/build/outputs/apk/debug/Veltrix-v1.0-NEW.apk | cut -f1)
+          echo "### Veltrix APK Ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "- File: \`Veltrix-v1.0-NEW.apk\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Size: **$APK_SIZE** (\`arm64-v8a\`)" >> "$GITHUB_STEP_SUMMARY"
           ls -lh android-project/app/build/outputs/apk/debug/Veltrix-v1.0-NEW.apk
 
       - name: Upload Veltrix v1.0 APK
