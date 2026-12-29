@@ -117,40 +117,47 @@ class SignaturePadView(context: Context) : View(context) {
     }
 
     /**
-     * Renders the signature onto a pure white Bitmap without the baseline guide,
-     * auto-trimming extra blank margins for sharp govt exam form uploads.
+     * Renders the signature vector strokes at crisp high resolution onto a pure white Bitmap
+     * without the baseline guide, auto-trimming extra blank margins so saved signatures match
+     * the exact drawn look with zero pixelation.
      */
-    fun exportTrimmedBitmap(): Bitmap? {
+    fun exportTrimmedBitmap(hdScale: Float = 2f): Bitmap? {
         if (strokes.isEmpty() || width < 10 || height < 10) return null
-        val full = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val safeScale = hdScale.coerceIn(1f, 2.5f).let { s ->
+            if (width * s > 2200f) (2200f / width).coerceAtLeast(1f) else s
+        }
+        val outW = (width * safeScale).toInt().coerceAtLeast(2)
+        val outH = (height * safeScale).toInt().coerceAtLeast(2)
+        val full = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(full)
         canvas.drawColor(Color.WHITE)
+        canvas.scale(safeScale, safeScale)
         for (s in strokes) {
             canvas.drawPath(s.path, s.paint)
         }
 
         val bounds = RectF()
         var found = false
-        var minX = full.width
-        var minY = full.height
-        var maxX = 0
-        var maxY = 0
+        var minX = width.toFloat()
+        var minY = height.toFloat()
+        var maxX = 0f
+        var maxY = 0f
         for (s in strokes) {
             s.path.computeBounds(bounds, true)
-            val pad = (s.paint.strokeWidth * 1.4f).toInt().coerceAtLeast(8)
-            minX = minOf(minX, (bounds.left - pad).toInt())
-            minY = minOf(minY, (bounds.top - pad).toInt())
-            maxX = maxOf(maxX, (bounds.right + pad).toInt())
-            maxY = maxOf(maxY, (bounds.bottom + pad).toInt())
+            val pad = (s.paint.strokeWidth * 1.4f).coerceAtLeast(8f)
+            minX = minOf(minX, bounds.left - pad)
+            minY = minOf(minY, bounds.top - pad)
+            maxX = maxOf(maxX, bounds.right + pad)
+            maxY = maxOf(maxY, bounds.bottom + pad)
             found = true
         }
         if (!found) return full
 
-        val safePad = 18
-        val left = (minX - safePad).coerceIn(0, full.width - 1)
-        val top = (minY - safePad).coerceIn(0, full.height - 1)
-        val right = (maxX + safePad).coerceIn(left + 1, full.width)
-        val bottom = (maxY + safePad).coerceIn(top + 1, full.height)
+        val safePad = 24f
+        val left = ((minX - safePad) * safeScale).toInt().coerceIn(0, full.width - 1)
+        val top = ((minY - safePad) * safeScale).toInt().coerceIn(0, full.height - 1)
+        val right = ((maxX + safePad) * safeScale).toInt().coerceIn(left + 1, full.width)
+        val bottom = ((maxY + safePad) * safeScale).toInt().coerceIn(top + 1, full.height)
         val cropW = (right - left).coerceAtLeast(2)
         val cropH = (bottom - top).coerceAtLeast(2)
         return Bitmap.createBitmap(full, left, top, cropW, cropH)

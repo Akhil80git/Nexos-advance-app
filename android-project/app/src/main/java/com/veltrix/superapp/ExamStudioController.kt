@@ -81,11 +81,11 @@ class ExamStudioController(
     private var cachedSignCleanBmp: Bitmap? = null
     private var cachedSignCleanKey: String = ""
     private var autoWhitenSign: Boolean = true
-    private var signFormat: ExamImageFormat = ExamImageFormat.JPG
+    private var signFormat: ExamImageFormat = ExamImageFormat.PNG
     private var signSizeMode: ExamSizeMode = ExamSizeMode.AUTO
-    private var signTargetKb: String = "20"
-    private var signWidthText: String = "140"
-    private var signHeightText: String = "60"
+    private var signTargetKb: String = ""
+    private var signWidthText: String = ""
+    private var signHeightText: String = ""
     private var lastSignOutput: CompressedOutput? = null
 
     // Views
@@ -837,15 +837,15 @@ class ExamStudioController(
             renderContent()
         })
 
-        cfg.addView(sectionLabel("Target Size (KB) & Dimensions (px)"))
+        cfg.addView(sectionLabel("Target Size (KB) & Dimensions (px) · Leave blank for Original HD"))
         val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        signSizeInput = buildStyledEditText(signTargetKb, "KB (20)", numeric = true).apply {
+        signSizeInput = buildStyledEditText(signTargetKb, "Auto (HD)", numeric = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(6) }
         }
-        signWInput = buildStyledEditText(signWidthText, "W (140)", numeric = true).apply {
+        signWInput = buildStyledEditText(signWidthText, "W (Auto)", numeric = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(6) }
         }
-        signHInput = buildStyledEditText(signHeightText, "H (60)", numeric = true).apply {
+        signHInput = buildStyledEditText(signHeightText, "H (Auto)", numeric = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
         }
         row.addView(signSizeInput)
@@ -853,7 +853,7 @@ class ExamStudioController(
         row.addView(signHInput)
         cfg.addView(row)
 
-        val quickSign = listOf("15 KB · 140×60", "20 KB · 140×60", "40 KB · 200×80", "50 KB · 350×150")
+        val quickSign = listOf("Original HD (Exact)", "15 KB · 140×60", "20 KB · 140×60", "40 KB · 200×80", "50 KB · 350×150")
         cfg.addView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
@@ -863,6 +863,13 @@ class ExamStudioController(
             addView(buildChipScroll(quickSign) { pick ->
                 captureInputs()
                 when {
+                    pick.startsWith("Original") -> {
+                        signFormat = ExamImageFormat.PNG
+                        signSizeMode = ExamSizeMode.AUTO
+                        signTargetKb = ""
+                        signWidthText = ""
+                        signHeightText = ""
+                    }
                     pick.startsWith("15") -> { signTargetKb = "15"; signWidthText = "140"; signHeightText = "60" }
                     pick.startsWith("20") -> { signTargetKb = "20"; signWidthText = "140"; signHeightText = "60" }
                     pick.startsWith("40") -> { signTargetKb = "40"; signWidthText = "200"; signHeightText = "80" }
@@ -1099,22 +1106,35 @@ class ExamStudioController(
             return
         }
         hideKeyboard()
-        val kb = signTargetKb.toDoubleOrNull()?.coerceAtLeast(4.0) ?: 20.0
-        val reqW = signWidthText.toIntOrNull()?.coerceAtLeast(0) ?: 140
-        val reqH = signHeightText.toIntOrNull()?.coerceAtLeast(0) ?: 60
+        val parsedKb = signTargetKb.trim().toDoubleOrNull()?.takeIf { it >= 4.0 }
+        val reqW = signWidthText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val reqH = signHeightText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
         val fmt = signFormat
         val mode = signSizeMode
 
         executor.execute {
-            val result = ExamStudioEngine.compressToTargetBytes(
-                input = rawBmp,
-                targetBytes = (kb * 1024.0).toLong(),
-                format = fmt,
-                exactW = reqW,
-                exactH = reqH,
-                cropCenterForPhoto = false,
-                mode = mode
-            )
+            val result = if (parsedKb == null && reqW == 0 && reqH == 0) {
+                // Default Original HD mode: save EXACT crisp drawn signature with zero shrinking or blur
+                val whiteBacked = android.graphics.Bitmap.createBitmap(rawBmp.width, rawBmp.height, android.graphics.Bitmap.Config.ARGB_8888)
+                val cv = android.graphics.Canvas(whiteBacked)
+                cv.drawColor(Color.WHITE)
+                cv.drawBitmap(rawBmp, 0f, 0f, null)
+                val baos = java.io.ByteArrayOutputStream()
+                whiteBacked.compress(fmt.compressFormat, 100, baos)
+                CompressedOutput(baos.toByteArray(), whiteBacked.width, whiteBacked.height, fmt, 100, "Original HD exact")
+            } else {
+                // User edited target KB or dimensions (or picked a preset) — apply exact spec cleanly
+                val targetBytes = ((parsedKb ?: 200.0) * 1024.0).toLong()
+                ExamStudioEngine.compressToTargetBytes(
+                    input = rawBmp,
+                    targetBytes = targetBytes,
+                    format = fmt,
+                    exactW = reqW,
+                    exactH = reqH,
+                    cropCenterForPhoto = false,
+                    mode = mode
+                )
+            }
             val savedName = ExamStudioEngine.saveToGallery(activity, "ExamSign", result)
             if (savedName != null) {
                 store.addSavedExamFile(
