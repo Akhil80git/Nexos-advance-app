@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.content.ContentValues
 import android.content.Context
@@ -537,7 +537,7 @@ object ExamStudioEngine {
                 fileName
             } else {
                 @Suppress("DEPRECATION")
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "NexoraExamStudio")
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "VeltrixExamStudio")
                 if (!dir.exists()) dir.mkdirs()
                 val file = File(dir, fileName)
                 FileOutputStream(file).use { it.write(output.bytes) }

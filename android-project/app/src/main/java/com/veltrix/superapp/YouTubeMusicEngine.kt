@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -86,6 +86,16 @@ object TurboAppCatalog {
             iconRes = R.drawable.ic_p2p_chat,
             badgeText = "CHAT",
             accentHex = "#6366F1"
+        ),
+        TurboBuiltInApp(
+            id = "app-lock-vault",
+            name = "App Lock",
+            shortName = "App Lock",
+            subtitle = "Lock Instagram, WhatsApp, Gallery & any phone app with pattern",
+            appUri = BrowserStore.APP_URI_APP_LOCK,
+            iconRes = R.drawable.ic_app_lock,
+            badgeText = "VAULT",
+            accentHex = "#10B981"
         )
     )
 }

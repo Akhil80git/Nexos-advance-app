@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.content.Context
 import android.util.Base64
@@ -195,6 +195,7 @@ class BrowserStore(context: Context) {
         const val APP_URI_TURBO_NOTES = "turboapp://quick-notes"
         const val APP_URI_TURBO_CALC = "turboapp://calculator"
         const val APP_URI_EXPLORE = "turboapp://explore"
+        const val APP_URI_APP_LOCK = "turboapp://app-lock"
 
         fun isYtMusicUrl(url: String?): Boolean {
             if (url.isNullOrBlank()) return false
@@ -237,8 +238,13 @@ class BrowserStore(context: Context) {
             return url.trim().equals(APP_URI_EXPLORE, ignoreCase = true)
         }
 
+        fun isAppLockUrl(url: String?): Boolean {
+            if (url.isNullOrBlank()) return false
+            return url.trim().equals(APP_URI_APP_LOCK, ignoreCase = true)
+        }
+
         fun isBuiltInAppUrl(url: String?): Boolean =
-            isYtMusicUrl(url) || isTurboSaverUrl(url) || isExamStudioUrl(url) || isInstaStoryUrl(url) || isTurboNotesUrl(url) || isTurboCalcUrl(url) || isExploreUrl(url)
+            isYtMusicUrl(url) || isTurboSaverUrl(url) || isExamStudioUrl(url) || isInstaStoryUrl(url) || isTurboNotesUrl(url) || isTurboCalcUrl(url) || isExploreUrl(url) || isAppLockUrl(url)
     }
 
     fun getLockedPackages(): MutableSet<String> {
@@ -272,6 +278,32 @@ class BrowserStore(context: Context) {
         }
         saveLockedPackages(set)
         return nowLocked
+    }
+
+    fun getRecentQuickApps(): List<String> {
+        val raw = prefs.getString("recent_quick_apps_v1", null) ?: return emptyList()
+        val list = mutableListOf<String>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val id = arr.optString(i, "").trim().lowercase()
+                if (id.isNotEmpty() && !list.contains(id)) list.add(id)
+            }
+        } catch (_: Exception) {
+        }
+        return list
+    }
+
+    fun recordRecentQuickApp(id: String) {
+        val clean = id.trim().lowercase()
+        if (clean.isEmpty()) return
+        val next = mutableListOf(clean)
+        getRecentQuickApps().forEach { existing ->
+            if (existing != clean && next.size < 12) next.add(existing)
+        }
+        val arr = JSONArray()
+        next.forEach { arr.put(it) }
+        prefs.edit().putString("recent_quick_apps_v1", arr.toString()).apply()
     }
 
     fun nextAccountNumber(): Int {

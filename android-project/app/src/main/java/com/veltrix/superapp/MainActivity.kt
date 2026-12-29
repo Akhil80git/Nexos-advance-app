@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -2308,14 +2308,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun openBuiltInApp(appUri: String) {
         when {
-            BrowserStore.isYtMusicUrl(appUri) -> openYouTubeMusicApp()
-            BrowserStore.isTurboSaverUrl(appUri) -> openTurboSaverApp()
-            BrowserStore.isExamStudioUrl(appUri) -> openExamStudioApp()
-            BrowserStore.isInstaStoryUrl(appUri) -> openInstaStoryApp()
-            BrowserStore.isP2pChatUrl(appUri) -> openP2pChatApp()
-            BrowserStore.isTurboNotesUrl(appUri) -> showQuickNotesDialog()
-            BrowserStore.isTurboCalcUrl(appUri) -> showQuickCalculatorDialog()
+            BrowserStore.isYtMusicUrl(appUri) -> { store.recordRecentQuickApp("ytmusic"); openYouTubeMusicApp() }
+            BrowserStore.isTurboSaverUrl(appUri) -> { store.recordRecentQuickApp("saver"); openTurboSaverApp() }
+            BrowserStore.isExamStudioUrl(appUri) -> { store.recordRecentQuickApp("exam"); openExamStudioApp() }
+            BrowserStore.isInstaStoryUrl(appUri) -> { store.recordRecentQuickApp("story"); openInstaStoryApp() }
+            BrowserStore.isP2pChatUrl(appUri) -> { store.recordRecentQuickApp("p2p"); openP2pChatApp() }
+            BrowserStore.isTurboNotesUrl(appUri) -> { store.recordRecentQuickApp("notes"); showQuickNotesDialog() }
+            BrowserStore.isTurboCalcUrl(appUri) -> { store.recordRecentQuickApp("calc"); showQuickCalculatorDialog() }
             BrowserStore.isExploreUrl(appUri) -> openExploreHub()
+            BrowserStore.isAppLockUrl(appUri) -> { store.recordRecentQuickApp("applock"); openExternalAppLockManager() }
         }
     }
 
@@ -4148,6 +4149,7 @@ class MainActivity : AppCompatActivity() {
         gridCard.addView(qaHeader)
 
         data class DockTile(
+            val id: String,
             val label: String,
             val uri: String?,
             val startHex: String,
@@ -4160,30 +4162,33 @@ class MainActivity : AppCompatActivity() {
         )
 
         val shieldOn = store.adBlockEnabled
-        val tiles = listOf(
-            DockTile("InstaStory", BrowserStore.APP_URI_INSTA_STORY, "#F97316", "#D946EF", R.drawable.ic_instastory) {
+        val allTiles = listOf(
+            DockTile("story", "InstaStory", BrowserStore.APP_URI_INSTA_STORY, "#F97316", "#D946EF", R.drawable.ic_instastory) {
                 openBuiltInApp(BrowserStore.APP_URI_INSTA_STORY)
             },
-            DockTile("Exam", BrowserStore.APP_URI_EXAM_STUDIO, "#10B981", "#059669", R.drawable.ic_exam_studio) {
+            DockTile("exam", "Exam", BrowserStore.APP_URI_EXAM_STUDIO, "#10B981", "#059669", R.drawable.ic_exam_studio) {
                 openBuiltInApp(BrowserStore.APP_URI_EXAM_STUDIO)
             },
-            DockTile("Google", "https://www.google.com", "#FFFFFF", "#F1F5F9", null) {
+            DockTile("google", "Google", "https://www.google.com", "#FFFFFF", "#F1F5F9", null) {
+                store.recordRecentQuickApp("google")
                 navigateSite(QuickSite("simple-google", "Google", "https://www.google.com", "default", "", ""))
             },
-            DockTile("P2P Chat", BrowserStore.APP_URI_P2P_CHAT, "#6366F1", "#9333EA", R.drawable.ic_p2p_chat) {
+            DockTile("p2p", "P2P Chat", BrowserStore.APP_URI_P2P_CHAT, "#6366F1", "#9333EA", R.drawable.ic_p2p_chat) {
                 openBuiltInApp(BrowserStore.APP_URI_P2P_CHAT)
             },
-            DockTile("Translate", "https://translate.google.com", "#3B82F6", "#1D4ED8", null, null, "G文") {
+            DockTile("translate", "Translate", "https://translate.google.com", "#3B82F6", "#1D4ED8", null, null, "G文") {
+                store.recordRecentQuickApp("translate")
                 navigateSite(QuickSite("simple-tr", "Translate", "https://translate.google.com", "default", "", ""))
             },
             DockTile(
-                "Privacy", null,
+                "privacy", "Privacy", null,
                 if (shieldOn) "#22C55E" else "#334155",
                 if (shieldOn) "#15803D" else "#1E293B",
                 null, null,
                 if (shieldOn) "🛡" else "○",
                 shieldOn
             ) {
+                store.recordRecentQuickApp("privacy")
                 store.adBlockEnabled = !store.adBlockEnabled
                 Toast.makeText(
                     this,
@@ -4192,13 +4197,62 @@ class MainActivity : AppCompatActivity() {
                 ).show()
                 renderQuickSites()
             },
-            DockTile("Themes", null, "#C026D3", "#7C3AED", R.drawable.ic_nav_theme, Color.WHITE) {
+            DockTile("themes", "Themes", null, "#C026D3", "#7C3AED", R.drawable.ic_nav_theme, Color.WHITE) {
+                store.recordRecentQuickApp("themes")
                 showWallpaperPickerDialog()
             },
-            DockTile("Settings", null, "#64748B", "#334155", R.drawable.ic_nav_settings, Color.WHITE) {
+            DockTile("settings", "Settings", null, "#64748B", "#334155", R.drawable.ic_nav_settings, Color.WHITE) {
+                store.recordRecentQuickApp("settings")
                 showSettingsHubDialog()
+            },
+            DockTile("applock", "App Lock", BrowserStore.APP_URI_APP_LOCK, "#10B981", "#06B6D4", R.drawable.ic_app_lock) {
+                openBuiltInApp(BrowserStore.APP_URI_APP_LOCK)
+            },
+            DockTile("ytmusic", "YT Music", BrowserStore.APP_URI_YT_MUSIC, "#FF0033", "#7F1D1D", R.drawable.ic_youtube_music) {
+                openBuiltInApp(BrowserStore.APP_URI_YT_MUSIC)
+            },
+            DockTile("saver", "Saver", BrowserStore.APP_URI_TURBO_SAVER, "#0EA5E9", "#0369A1", R.drawable.ic_turbo_saver) {
+                openBuiltInApp(BrowserStore.APP_URI_TURBO_SAVER)
+            },
+            DockTile("ludo", "Ludo", null, "#EF4444", "#F59E0B", null, null, "🎲") {
+                store.recordRecentQuickApp("ludo")
+                openExploreHub("ludo")
+            },
+            DockTile("carrom", "Carrom", null, "#D97706", "#92400E", null, null, "🎯") {
+                store.recordRecentQuickApp("carrom")
+                openExploreHub("carrom")
+            },
+            DockTile("snakes", "Snakes", null, "#10B981", "#EAB308", null, null, "🐍") {
+                store.recordRecentQuickApp("snakes")
+                openExploreHub("snakes")
+            },
+            DockTile("cyberdrift", "Cyber Drift", null, "#06B6D4", "#EC4899", null, null, "🏎️") {
+                store.recordRecentQuickApp("cyberdrift")
+                openExploreHub("cyberdrift")
+            },
+            DockTile("coin", "Head/Tail", null, "#F59E0B", "#B45309", null, null, "🪙") {
+                store.recordRecentQuickApp("coin")
+                openExploreHub("coin")
+            },
+            DockTile("kids", "Kids World", null, "#EC4899", "#8B5CF6", null, null, "🧸") {
+                store.recordRecentQuickApp("kids")
+                openExploreHub("kids")
+            },
+            DockTile("notes", "Notes", BrowserStore.APP_URI_TURBO_NOTES, "#EAB308", "#A16207", R.drawable.ic_turbo_notes) {
+                openBuiltInApp(BrowserStore.APP_URI_TURBO_NOTES)
+            },
+            DockTile("calc", "Calculator", BrowserStore.APP_URI_TURBO_CALC, "#6366F1", "#312E81", R.drawable.ic_turbo_calc) {
+                openBuiltInApp(BrowserStore.APP_URI_TURBO_CALC)
             }
         )
+        val byId = allTiles.associateBy { it.id }
+        val recentIds = store.getRecentQuickApps()
+        val orderedIds = LinkedHashSet<String>()
+        recentIds.forEach { if (byId.containsKey(it)) orderedIds.add(it) }
+        listOf("story", "exam", "google", "p2p", "translate", "privacy", "themes", "settings").forEach {
+            if (orderedIds.size < 8) orderedIds.add(it)
+        }
+        val tiles = orderedIds.take(8).mapNotNull { byId[it] }
 
         tiles.chunked(4).forEachIndexed { rIdx, rowItems ->
             val row = LinearLayout(this).apply {
@@ -5253,10 +5307,18 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 @JavascriptInterface
+                fun recordRecentApp(id: String?) {
+                    val clean = id?.trim().orEmpty()
+                    if (clean.isEmpty()) return
+                    store.recordRecentQuickApp(clean)
+                    runOnUiThread { renderQuickSites() }
+                }
+
+                @JavascriptInterface
                 fun close() {
                     runOnUiThread { closeExploreHub() }
                 }
-            }, "NexoraNative")
+            }, "VeltrixNative")
 
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -5341,7 +5403,7 @@ class MainActivity : AppCompatActivity() {
         return overlay
     }
 
-    private fun openExploreHub() {
+    private fun openExploreHub(launchAppId: String? = null) {
         val overlay = ensureExploreOverlay()
         isExploreOpen = true
         urlInput.clearFocus()
@@ -5355,6 +5417,15 @@ class MainActivity : AppCompatActivity() {
         overlay.bringToFront()
         overlay.animate().alpha(1f).setDuration(150).start()
         exploreWebView?.onResume()
+        if (!launchAppId.isNullOrBlank()) {
+            val safeId = launchAppId.replace(Regex("[^a-zA-Z0-9_-]"), "")
+            exploreWebView?.postDelayed({
+                exploreWebView?.evaluateJavascript(
+                    "(function(){if(window.__veltrixLaunchById) window.__veltrixLaunchById('$safeId');})()",
+                    null
+                )
+            }, 180L)
+        }
         syncUi()
     }
 
@@ -5390,6 +5461,7 @@ class MainActivity : AppCompatActivity() {
             overlay.visibility = View.GONE
             exploreWebView?.onPause()
             isExploreOpen = false
+            renderQuickSites()
             syncUi()
         }.start()
     }

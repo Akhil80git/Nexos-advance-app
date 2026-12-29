@@ -1,4 +1,4 @@
-name: Build Nexora APK
+name: Build Veltrix APK
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: nexora-apk-${{ github.ref }}
+  group: veltrix-apk-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -32,14 +32,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Verify Nexora v1.0 Source
+      - name: Verify Veltrix v1.0 Source
         run: |
           grep -E "namespace|applicationId|versionCode|versionName|aria2c" android-project/app/build.gradle.kts
           cat android-project/app/src/main/res/values/strings.xml
           grep -n "READ_MEDIA_AUDIO\|ACCESS_FINE_LOCATION" android-project/app/src/main/AndroidManifest.xml
-          grep -n "PickMultipleVisualMedia\|LiveCricketWidget\|REQUEST_READ_AUDIO\|openExploreHub" android-project/app/src/main/java/com/nexora/superapp/MainActivity.kt
-          grep -n "openStoryMusicPicker\|confirmResetForNextStory\|downloadAndAttachOnlineTrack" android-project/app/src/main/java/com/nexora/superapp/InstaStoryController.kt
-          ls -lh android-project/app/src/main/java/com/nexora/superapp/InstaStoryMusicUi.kt android-project/app/src/main/java/com/nexora/superapp/LiveCricketWidget.kt android-project/app/src/main/java/com/nexora/superapp/InstaStoryGpuExporter.kt
+          grep -n "PickMultipleVisualMedia\|LiveCricketWidget\|REQUEST_READ_AUDIO\|openExploreHub" android-project/app/src/main/java/com/veltrix/superapp/MainActivity.kt
+          grep -n "openStoryMusicPicker\|confirmResetForNextStory\|downloadAndAttachOnlineTrack" android-project/app/src/main/java/com/veltrix/superapp/InstaStoryController.kt
+          ls -lh android-project/app/src/main/java/com/veltrix/superapp/InstaStoryMusicUi.kt android-project/app/src/main/java/com/veltrix/superapp/LiveCricketWidget.kt android-project/app/src/main/java/com/veltrix/superapp/InstaStoryGpuExporter.kt
           ls -lh android-project/app/src/main/assets/nexora_hub.html
           ls -lh android-project/app/src/main/res/drawable-nodpi/
 
@@ -58,14 +58,14 @@ jobs:
             exit 1
           fi
 
-      - name: Rename APK to Nexora-v1.0-NEW.apk
+      - name: Rename APK to Veltrix-v1.0-NEW.apk
         run: |
-          cp android-project/app/build/outputs/apk/debug/app-debug.apk android-project/app/build/outputs/apk/debug/Nexora-v1.0-NEW.apk
-          ls -lh android-project/app/build/outputs/apk/debug/Nexora-v1.0-NEW.apk
+          cp android-project/app/build/outputs/apk/debug/app-debug.apk android-project/app/build/outputs/apk/debug/Veltrix-v1.0-NEW.apk
+          ls -lh android-project/app/build/outputs/apk/debug/Veltrix-v1.0-NEW.apk
 
-      - name: Upload Nexora v1.0 APK
+      - name: Upload Veltrix v1.0 APK
         uses: actions/upload-artifact@v4
         with:
-          name: Nexora-v1.0-apk
-          path: android-project/app/build/outputs/apk/debug/Nexora-v1.0-NEW.apk
+          name: Veltrix-v1.0-apk
+          path: android-project/app/build/outputs/apk/debug/Veltrix-v1.0-NEW.apk
           retention-days: 30

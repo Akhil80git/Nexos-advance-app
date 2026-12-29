@@ -166,7 +166,7 @@
                         android:paddingEnd="14dp"
                         android:paddingBottom="24dp">
 
-                        <!-- Nexora Next-Gen Centered Brand Hero -->
+                        <!-- Veltrix Next-Gen Centered Brand Hero -->
                         <LinearLayout
                             android:id="@+id/homeDefaultHero"
                             android:layout_width="match_parent"
@@ -204,7 +204,7 @@
                                 android:textSize="11.5sp" />
                         </LinearLayout>
 
-                        <!-- Next-Gen Nexora Bento Launcher / Account Rows -->
+                        <!-- Next-Gen Veltrix Bento Launcher / Account Rows -->
                         <LinearLayout
                             android:id="@+id/quickSitesContainer"
                             android:layout_width="match_parent"
@@ -789,7 +789,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:letterSpacing="-0.02"
-                android:text="Nexora Locked"
+                android:text="Veltrix Locked"
                 android:textColor="@color/tb_text_primary"
                 android:textSize="22sp"
                 android:textStyle="bold" />
@@ -810,7 +810,7 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <com.nexora.superapp.PatternLockView
+            <com.veltrix.superapp.PatternLockView
                 android:id="@+id/patternLockView"
                 android:layout_width="292dp"
                 android:layout_height="292dp" />

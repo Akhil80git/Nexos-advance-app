@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.app.Activity
 import android.app.Dialog
@@ -158,7 +158,7 @@ class AppLockManagerDialog(
             setTextColor(textPrimary)
         })
         masterText.addView(TextView(activity).apply {
-            text = "Uses your same 3×3 Nexora pattern"
+            text = "Uses your same 3×3 Veltrix pattern"
             textSize = 11.5f
             setTextColor(textSecondary)
         })

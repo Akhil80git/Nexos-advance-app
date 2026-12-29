@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -39,7 +39,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * Monitors user-selected external apps (e.g. Instagram, WhatsApp) in foreground
- * and displays Nexora's 3x3 Pattern Lock overlay when opened.
+ * and displays Veltrix's 3x3 Pattern Lock overlay when opened.
  */
 class AppLockService : Service() {
 
@@ -147,7 +147,7 @@ class AppLockService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Keep protecting selected external apps even if Nexora is swiped from Recents.
+        // Keep protecting selected external apps even if Veltrix is swiped from Recents.
         super.onTaskRemoved(rootIntent)
     }
 
@@ -679,8 +679,8 @@ class AppLockService : Service() {
         private const val EVENT_ACTIVITY_PAUSED = 2
         private const val EVENT_ACTIVITY_STOPPED = 23
         private const val EVENT_ACTIVITY_DESTROYED = 24
-        private const val ACTION_STOP = "com.nexora.superapp.ACTION_STOP_APPLOCK"
-        private const val ACTION_LOCK_NOW = "com.nexora.superapp.ACTION_LOCK_NOW"
+        private const val ACTION_STOP = "com.veltrix.superapp.ACTION_STOP_APPLOCK"
+        private const val ACTION_LOCK_NOW = "com.veltrix.superapp.ACTION_LOCK_NOW"
 
         fun lockAllNow(context: Context) {
             try {

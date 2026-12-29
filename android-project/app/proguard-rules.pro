@@ -1,4 +1,4 @@
-# Nexora ProGuard rules
+# Veltrix ProGuard rules
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }

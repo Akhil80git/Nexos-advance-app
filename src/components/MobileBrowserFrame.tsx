@@ -231,22 +231,60 @@ export function MobileBrowserFrame({
   const [sheet, setSheet] = useState<OverlaySheet>('none');
   const [storyOpen, setStoryOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
+  const [exploreLaunchId, setExploreLaunchId] = useState<string>('');
+  const [recentQuickApps, setRecentQuickApps] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('veltrix.recentQuickApps.v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const recordQuickApp = (id: string) => {
+    const clean = id.trim().toLowerCase();
+    if (!clean) return;
+    setRecentQuickApps((prev) => {
+      const next = [clean, ...prev.filter((item) => item !== clean)].slice(0, 12);
+      try {
+        localStorage.setItem('veltrix.recentQuickApps.v1', JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
+  const openHubApp = (launchId = '') => {
+    setExploreLaunchId(launchId);
+    setExploreOpen(true);
+  };
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       const data = e.data;
       if (!data || typeof data !== 'object') return;
-      if (data.type === 'nexora-close') {
+      if (data.type === 'nexora-close' || data.type === 'veltrix-close') {
         setExploreOpen(false);
-      } else if (data.type === 'nexora-open-app') {
+        setExploreLaunchId('');
+      } else if (data.type === 'veltrix-recent-app' && typeof data.id === 'string') {
+        recordQuickApp(data.id);
+      } else if (data.type === 'nexora-open-app' || data.type === 'veltrix-open-app') {
         setExploreOpen(false);
+        setExploreLaunchId('');
         const uri = typeof data.uri === 'string' ? data.uri : '';
         const webUrl = typeof data.webUrl === 'string' ? data.webUrl : '';
         if (uri.includes('insta-story')) {
+          recordQuickApp('story');
           setStoryOpen(true);
+        } else if (uri.includes('app-lock')) {
+          recordQuickApp('applock');
+          setSheet('extAppLock');
         } else if (webUrl) {
           onNavigate(webUrl);
         } else if (uri.includes('p2p-chat')) {
+          recordQuickApp('p2p');
           onNavigate('https://p2pchat-lake.vercel.app/');
         }
       }
@@ -1118,105 +1156,227 @@ export function MobileBrowserFrame({
                           </div>
                           <button
                             type="button"
-                            onClick={() => setExploreOpen(true)}
+                            onClick={() => openHubApp('')}
                             className="rounded-full border border-violet-500/30 bg-violet-600/15 px-2.5 py-0.5 text-[10px] font-bold text-violet-700 transition-colors hover:bg-violet-600/25 dark:border-purple-400/40 dark:bg-violet-600/25 dark:text-purple-100"
                           >
                             Apps →
                           </button>
                         </div>
                         <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
-                          {[
-                            {
-                              id: 'instastory',
-                              label: 'InstaStory',
-                              onClick: () => setStoryOpen(true),
-                              node: (
-                                <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-orange-500 via-pink-500 to-fuchsia-600 text-white shadow-md shadow-pink-950/40">
-                                  <LayoutGrid className="h-5 w-5" />
-                                </div>
-                              ),
-                            },
-                            {
-                              id: 'exam',
-                              label: 'Exam',
-                              onClick: () => onNavigate('https://www.google.com'),
-                              node: (
-                                <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-md shadow-emerald-950/35">
-                                  <FileCheck2 className="h-5 w-5" />
-                                </div>
-                              ),
-                            },
-                            {
-                              id: 'google',
-                              label: 'Google',
-                              onClick: () => onNavigate('https://www.google.com'),
-                              node: (
-                                <SiteIcon
-                                  name="Google"
-                                  url="https://www.google.com"
-                                  fallbackColor="#4285F4"
-                                  className="h-[48px] w-[48px] rounded-[15px] border border-black/10 bg-white shadow-md dark:border-white/15"
-                                />
-                              ),
-                            },
-                            {
-                              id: 'p2p',
-                              label: 'P2P Chat',
-                              onClick: () => onNavigate('https://p2pchat-lake.vercel.app/'),
-                              node: (
-                                <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-950/40">
-                                  <MessageCircle className="h-5 w-5" />
-                                </div>
-                              ),
-                            },
-                            {
-                              id: 'translate',
-                              label: 'Translate',
-                              onClick: () => onNavigate('https://translate.google.com'),
-                              node: (
-                                <SiteIcon
-                                  name="Translate"
-                                  url="https://translate.google.com"
-                                  fallbackColor="#2563EB"
-                                  className="h-[48px] w-[48px] rounded-[15px] border border-black/10 shadow-md dark:border-white/15"
-                                />
-                              ),
-                            },
-                            {
-                              id: 'privacy',
-                              label: 'Privacy',
-                              onClick: onToggleAdBlock,
-                              node: (
-                                <div className={`flex h-[48px] w-[48px] items-center justify-center rounded-[15px] text-white shadow-md ${
-                                  config.adBlockEnabled
-                                    ? 'bg-gradient-to-br from-green-400 to-emerald-700 shadow-emerald-950/40'
-                                    : 'bg-gradient-to-br from-slate-500 to-slate-700'
-                                }`}>
-                                  <ShieldCheck className="h-5 w-5" />
-                                </div>
-                              ),
-                            },
-                            {
-                              id: 'themes',
-                              label: 'Themes',
-                              onClick: () => setSheet('wallpapers'),
-                              node: (
-                                <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-fuchsia-500 to-violet-700 text-white shadow-md shadow-purple-950/40">
-                                  <Palette className="h-5 w-5" />
-                                </div>
-                              ),
-                            },
-                            {
-                              id: 'settings',
-                              label: 'Settings',
-                              onClick: () => setSheet('settings'),
-                              node: (
-                                <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-slate-500 to-slate-700 text-white shadow-md">
-                                  <Settings className="h-5 w-5" />
-                                </div>
-                              ),
-                            },
-                          ].map((item) => (
+                          {(() => {
+                            const quickCatalog: Record<string, { id: string; label: string; onClick: () => void; node: React.ReactNode }> = {
+                              story: {
+                                id: 'story',
+                                label: 'InstaStory',
+                                onClick: () => { recordQuickApp('story'); setStoryOpen(true); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-orange-500 via-pink-500 to-fuchsia-600 text-white shadow-md shadow-pink-950/40">
+                                    <LayoutGrid className="h-5 w-5" />
+                                  </div>
+                                ),
+                              },
+                              exam: {
+                                id: 'exam',
+                                label: 'Exam',
+                                onClick: () => { recordQuickApp('exam'); onNavigate('https://www.google.com'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-md shadow-emerald-950/35">
+                                    <FileCheck2 className="h-5 w-5" />
+                                  </div>
+                                ),
+                              },
+                              google: {
+                                id: 'google',
+                                label: 'Google',
+                                onClick: () => { recordQuickApp('google'); onNavigate('https://www.google.com'); },
+                                node: (
+                                  <SiteIcon
+                                    name="Google"
+                                    url="https://www.google.com"
+                                    fallbackColor="#4285F4"
+                                    className="h-[48px] w-[48px] rounded-[15px] border border-black/10 bg-white shadow-md dark:border-white/15"
+                                  />
+                                ),
+                              },
+                              p2p: {
+                                id: 'p2p',
+                                label: 'P2P Chat',
+                                onClick: () => { recordQuickApp('p2p'); onNavigate('https://p2pchat-lake.vercel.app/'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-950/40">
+                                    <MessageCircle className="h-5 w-5" />
+                                  </div>
+                                ),
+                              },
+                              translate: {
+                                id: 'translate',
+                                label: 'Translate',
+                                onClick: () => { recordQuickApp('translate'); onNavigate('https://translate.google.com'); },
+                                node: (
+                                  <SiteIcon
+                                    name="Translate"
+                                    url="https://translate.google.com"
+                                    fallbackColor="#2563EB"
+                                    className="h-[48px] w-[48px] rounded-[15px] border border-black/10 shadow-md dark:border-white/15"
+                                  />
+                                ),
+                              },
+                              privacy: {
+                                id: 'privacy',
+                                label: 'Privacy',
+                                onClick: () => { recordQuickApp('privacy'); onToggleAdBlock(); },
+                                node: (
+                                  <div className={`flex h-[48px] w-[48px] items-center justify-center rounded-[15px] text-white shadow-md ${
+                                    config.adBlockEnabled
+                                      ? 'bg-gradient-to-br from-green-400 to-emerald-700 shadow-emerald-950/40'
+                                      : 'bg-gradient-to-br from-slate-500 to-slate-700'
+                                  }`}>
+                                    <ShieldCheck className="h-5 w-5" />
+                                  </div>
+                                ),
+                              },
+                              themes: {
+                                id: 'themes',
+                                label: 'Themes',
+                                onClick: () => { recordQuickApp('themes'); setSheet('wallpapers'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-fuchsia-500 to-violet-700 text-white shadow-md shadow-purple-950/40">
+                                    <Palette className="h-5 w-5" />
+                                  </div>
+                                ),
+                              },
+                              settings: {
+                                id: 'settings',
+                                label: 'Settings',
+                                onClick: () => { recordQuickApp('settings'); setSheet('settings'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-slate-500 to-slate-700 text-white shadow-md">
+                                    <Settings className="h-5 w-5" />
+                                  </div>
+                                ),
+                              },
+                              applock: {
+                                id: 'applock',
+                                label: 'App Lock',
+                                onClick: () => { recordQuickApp('applock'); openHubApp('applock'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-emerald-500 to-cyan-600 text-[22px] text-white shadow-md">
+                                    🛡️
+                                  </div>
+                                ),
+                              },
+                              ludo: {
+                                id: 'ludo',
+                                label: 'Ludo',
+                                onClick: () => { recordQuickApp('ludo'); openHubApp('ludo'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-red-500 to-amber-500 text-[22px] text-white shadow-md">
+                                    🎲
+                                  </div>
+                                ),
+                              },
+                              carrom: {
+                                id: 'carrom',
+                                label: 'Carrom',
+                                onClick: () => { recordQuickApp('carrom'); openHubApp('carrom'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-amber-600 to-amber-900 text-[22px] text-white shadow-md">
+                                    🎯
+                                  </div>
+                                ),
+                              },
+                              snakes: {
+                                id: 'snakes',
+                                label: 'Snakes',
+                                onClick: () => { recordQuickApp('snakes'); openHubApp('snakes'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-emerald-500 to-yellow-500 text-[22px] text-white shadow-md">
+                                    🐍
+                                  </div>
+                                ),
+                              },
+                              cyberdrift: {
+                                id: 'cyberdrift',
+                                label: 'Cyber Drift',
+                                onClick: () => { recordQuickApp('cyberdrift'); openHubApp('cyberdrift'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-cyan-500 to-pink-500 text-[22px] text-white shadow-md">
+                                    🏎️
+                                  </div>
+                                ),
+                              },
+                              coin: {
+                                id: 'coin',
+                                label: 'Head/Tail',
+                                onClick: () => { recordQuickApp('coin'); openHubApp('coin'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-amber-400 to-amber-700 text-[22px] text-white shadow-md">
+                                    🪙
+                                  </div>
+                                ),
+                              },
+                              kids: {
+                                id: 'kids',
+                                label: 'Kids World',
+                                onClick: () => { recordQuickApp('kids'); openHubApp('kids'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-pink-500 to-violet-600 text-[22px] text-white shadow-md">
+                                    🧸
+                                  </div>
+                                ),
+                              },
+                              ytmusic: {
+                                id: 'ytmusic',
+                                label: 'YT Music',
+                                onClick: () => { recordQuickApp('ytmusic'); onNavigate('https://music.youtube.com'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-red-600 to-red-950 text-[22px] text-white shadow-md">
+                                    🎵
+                                  </div>
+                                ),
+                              },
+                              saver: {
+                                id: 'saver',
+                                label: 'Saver',
+                                onClick: () => { recordQuickApp('saver'); onNavigate('https://www.youtube.com'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-sky-500 to-blue-700 text-[22px] text-white shadow-md">
+                                    ⬇️
+                                  </div>
+                                ),
+                              },
+                              notes: {
+                                id: 'notes',
+                                label: 'Notes',
+                                onClick: () => { recordQuickApp('notes'); openHubApp('notes'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-yellow-400 to-amber-700 text-[22px] text-white shadow-md">
+                                    📒
+                                  </div>
+                                ),
+                              },
+                              calc: {
+                                id: 'calc',
+                                label: 'Calculator',
+                                onClick: () => { recordQuickApp('calc'); openHubApp('calc'); },
+                                node: (
+                                  <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[15px] bg-gradient-to-br from-indigo-500 to-indigo-950 text-[22px] text-white shadow-md">
+                                    🧮
+                                  </div>
+                                ),
+                              },
+                            };
+                            const defaultOrder = ['story', 'exam', 'google', 'p2p', 'translate', 'privacy', 'themes', 'settings'];
+                            const ordered: string[] = [];
+                            for (const id of recentQuickApps) {
+                              if (quickCatalog[id] && !ordered.includes(id)) ordered.push(id);
+                            }
+                            for (const id of defaultOrder) {
+                              if (ordered.length >= 8) break;
+                              if (!ordered.includes(id)) ordered.push(id);
+                            }
+                            return ordered.slice(0, 8).map((id) => quickCatalog[id]);
+                          })().map((item) => (
                             <button
                               key={item.id}
                               type="button"
@@ -3491,8 +3651,8 @@ export function MobileBrowserFrame({
         {exploreOpen && (
           <div className="absolute inset-0 z-50 bg-[#05060e]">
             <iframe
-              src="/nexora_hub.html"
-              title="Nexora Explore"
+              src={exploreLaunchId ? `/nexora_hub.html?launch=${encodeURIComponent(exploreLaunchId)}` : '/nexora_hub.html'}
+              title="Veltrix Explore"
               allow="geolocation; microphone; camera; clipboard-write"
               className="h-full w-full border-0 bg-[#05060e]"
             />

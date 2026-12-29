@@ -12,15 +12,15 @@
     <path
         android:fillColor="#0D1420"
         android:pathData="M24,14 H84 A10,10 0 0 1 94,24 V84 A10,10 0 0 1 84,94 H24 A10,10 0 0 1 14,84 V24 A10,10 0 0 1 24,14 Z" />
-    <!-- Nexora Prism N — Left cyan pillar -->
+    <!-- Veltrix Prism N — Left cyan pillar -->
     <path
         android:fillColor="#06B6D4"
         android:pathData="M26,80 L38,28 L50,36 L36,80 Z" />
-    <!-- Nexora Prism N — Center emerald diagonal facet -->
+    <!-- Veltrix Prism N — Center emerald diagonal facet -->
     <path
         android:fillColor="#10B981"
         android:pathData="M38,28 L50,36 L70,80 L58,72 Z" />
-    <!-- Nexora Prism N — Right bright cyan-white pillar -->
+    <!-- Veltrix Prism N — Right bright cyan-white pillar -->
     <path
         android:fillColor="#38BDF8"
         android:pathData="M58,72 L70,80 L82,28 L70,28 Z" />

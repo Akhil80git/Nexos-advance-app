@@ -88,7 +88,7 @@ const SAMPLE_ASSETS: MediaAsset[] = [
     id: 'sample-hero',
     kind: 'photo',
     src: '/src/assets/images/infinity_hero_banner_1798486437295.jpg',
-    name: 'Nexora',
+    name: 'Veltrix',
     aspect: 16 / 9,
   },
   {
@@ -829,7 +829,7 @@ export function InstaStoryOverlay({ accentColor, onClose }: InstaStoryOverlayPro
         drawFrame(ctx, 1080, 1920, loadedImages);
         const a = document.createElement('a');
         a.href = canvas.toDataURL('image/jpeg', 0.95);
-        a.download = `Nexora_InstaStory_1080x1920_${Date.now()}.jpg`;
+        a.download = `Veltrix_InstaStory_1080x1920_${Date.now()}.jpg`;
         a.click();
       }
       setExportProgress(null);
@@ -927,7 +927,7 @@ export function InstaStoryOverlay({ accentColor, onClose }: InstaStoryOverlayPro
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Nexora_InstaStory_${Math.round(durSec)}s_${Date.now()}.webm`;
+    a.download = `Veltrix_InstaStory_${Math.round(durSec)}s_${Date.now()}.webm`;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 4000);
     flash(`Saved ${Math.round(durSec)}s Story Video!`);

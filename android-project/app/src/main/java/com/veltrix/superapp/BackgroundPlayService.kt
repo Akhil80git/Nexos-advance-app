@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -90,7 +90,7 @@ class BackgroundPlayService : Service() {
         try {
             if (wakeLock?.isHeld != true) {
                 val pm = getSystemService(POWER_SERVICE) as? PowerManager
-                wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nexora::BackgroundAudio")?.apply {
+                wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Veltrix::BackgroundAudio")?.apply {
                     setReferenceCounted(false)
                     acquire(6 * 60 * 60 * 1000L) // Safe 6-hour max cap
                 }
@@ -106,7 +106,7 @@ class BackgroundPlayService : Service() {
                 } else {
                     WifiManager.WIFI_MODE_FULL_HIGH_PERF
                 }
-                wifiLock = wm?.createWifiLock(mode, "Nexora::BackgroundAudioWifi")?.apply {
+                wifiLock = wm?.createWifiLock(mode, "Veltrix::BackgroundAudioWifi")?.apply {
                     setReferenceCounted(false)
                     acquire()
                 }
@@ -157,7 +157,7 @@ class BackgroundPlayService : Service() {
             .setSmallIcon(if (isMusicMode) R.drawable.ic_youtube_music else R.drawable.ic_launcher_turbo)
             .setContentTitle(currentTitle)
             .setContentText(currentArtist)
-            .setSubText(if (isMusicMode) "Nexora Music" else null)
+            .setSubText(if (isMusicMode) "Veltrix Music" else null)
             .setOngoing(currentIsPlaying)
             .setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -214,10 +214,10 @@ class BackgroundPlayService : Service() {
     companion object {
         const val CHANNEL_ID = "nexora_bg_audio"
         const val NOTIFICATION_ID = 1042
-        const val ACTION_PREV = "com.nexora.superapp.ACTION_MEDIA_PREV"
-        const val ACTION_TOGGLE = "com.nexora.superapp.ACTION_MEDIA_TOGGLE"
-        const val ACTION_NEXT = "com.nexora.superapp.ACTION_MEDIA_NEXT"
-        const val ACTION_STOP = "com.nexora.superapp.ACTION_STOP_BG"
+        const val ACTION_PREV = "com.veltrix.superapp.ACTION_MEDIA_PREV"
+        const val ACTION_TOGGLE = "com.veltrix.superapp.ACTION_MEDIA_TOGGLE"
+        const val ACTION_NEXT = "com.veltrix.superapp.ACTION_MEDIA_NEXT"
+        const val ACTION_STOP = "com.veltrix.superapp.ACTION_STOP_BG"
 
         const val EXTRA_TITLE = "extra_title"
         const val EXTRA_ARTIST = "extra_artist"

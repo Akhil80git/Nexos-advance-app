@@ -33,7 +33,7 @@ const HERO_SHOWCASE_IMG = '/src/assets/images/infinity_hero_banner_1798486437295
 const SPEED_LAYERS_IMG = '/src/assets/images/infinity_hero_banner_1798486437295.jpg';
 
 const STORAGE_KEYS = {
-  config: 'nexora.config.v1',
+  config: 'veltrix.config.v1',
   groups: 'turbobrowser.groups.v3',
   sites: 'turbobrowser.sites.v3',
   bookmarks: 'turbobrowser.bookmarks.v1',
@@ -44,9 +44,9 @@ const STORAGE_KEYS = {
   accountSeq: 'turbobrowser.accountSeq.v1',
   appLock: 'turbobrowser.appLock.v1',
   extAppLock: 'turbobrowser.extAppLock.v1',
-  tabs: 'nexora.tabs.v1',
-  activeTabId: 'nexora.activeTabId.v1',
-  spaceFilter: 'nexora.spaceFilter.v1',
+  tabs: 'veltrix.tabs.v1',
+  activeTabId: 'veltrix.activeTabId.v1',
+  spaceFilter: 'veltrix.spaceFilter.v1',
 };
 
 interface StoredExternalAppLock {
@@ -769,7 +769,7 @@ export default function App() {
             {!heroImgFailed ? (
               <img
                 src={HERO_SHOWCASE_IMG}
-                alt={`${config.appName || 'Nexora'} titanium flagship smartphone`}
+                alt={`${config.appName || 'Veltrix'} titanium flagship smartphone`}
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgFailed(true)}
                 className="absolute inset-0 h-full w-full object-cover object-center opacity-85"
@@ -804,7 +804,7 @@ export default function App() {
 
             <div className="relative z-10 mt-10">
               <h1 className="max-w-xl font-display text-[clamp(2.25rem,4.2vw,3.45rem)] font-extrabold leading-[1.01] tracking-[-0.045em] text-white [text-wrap:balance]">
-                {config.appName.trim() || 'Nexora'} — तेज़, स्मार्ट, अलग
+                {config.appName.trim() || 'Veltrix'} — तेज़, स्मार्ट, अलग
               </h1>
               <p className="mt-3 max-w-lg text-[14px] leading-relaxed text-zinc-300">
                 लाइव फ़ोन में टैब, थीम और लॉक तुरंत चलाकर देखें। नीचे से रंग बदलते ही पूरा ऐप और Android APK अपडेट हो जाता है।
@@ -932,7 +932,7 @@ export default function App() {
             {!engineImgFailed ? (
               <img
                 src={SPEED_LAYERS_IMG}
-                alt="Parallel smoked obsidian glass layers representing Nexora multi-tab WebView engine"
+                alt="Parallel smoked obsidian glass layers representing Veltrix multi-tab WebView engine"
                 referrerPolicy="no-referrer"
                 onError={() => setEngineImgFailed(true)}
                 className="absolute inset-0 h-full w-full object-cover object-center"

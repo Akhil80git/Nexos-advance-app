@@ -16,7 +16,7 @@ import proguardRaw from '../../android-project/app/proguard-rules.pro?raw';
 
 // Dynamically bundle EVERY Kotlin source file, drawable XML, and wallpaper image from android-project/
 const kotlinModules = import.meta.glob<string>(
-  '../../android-project/app/src/main/java/com/nexora/superapp/*.kt',
+  '../../android-project/app/src/main/java/com/veltrix/superapp/*.kt',
   { query: '?raw', import: 'default', eager: true }
 );
 
@@ -70,7 +70,7 @@ function escapeKotlinString(value: string): string {
 
 function applyPackage(source: string, pkg: string): string {
   return source
-    .replaceAll('com.nexora.superapp', pkg)
+    .replaceAll('com.veltrix.superapp', pkg)
     .replaceAll('com.turbobrowser.app', pkg)
     .replaceAll('com.turbobrowser.v3', pkg)
     .replaceAll('com.ryft.browser', pkg);
@@ -85,8 +85,8 @@ export function generateAndroidProjectFiles(
   sites: QuickSite[],
   groups: AccountGroup[] = DEFAULT_ACCOUNT_GROUPS
 ): GeneratedFile[] {
-  const appName = config.appName.trim() || 'Nexora';
-  const safeSlug = appName.replace(/[^a-zA-Z0-9_-]/g, '') || 'Nexora';
+  const appName = config.appName.trim() || 'Veltrix';
+  const safeSlug = appName.replace(/[^a-zA-Z0-9_-]/g, '') || 'Veltrix';
   const pkg = sanitizePackageId(config.packageId);
   const pkgPath = pkg.replace(/\./g, '/');
   const accent = /^#[0-9A-Fa-f]{6}$/.test(config.accentColor) ? config.accentColor : '#FF4D2A';
@@ -109,11 +109,11 @@ export function generateAndroidProjectFiles(
     .join(',\n');
 
   const workflowYaml = workflowRaw
-    .replaceAll('com/nexora/superapp', pkgPath)
-    .replaceAll('Build Nexora APK', `Build ${appName} APK`)
-    .replaceAll('Upload Nexora v1.0 APK', `Upload ${appName} v1.0 APK`)
-    .replaceAll('Nexora-v1.0-apk', `${safeSlug}-v1.0-apk`)
-    .replaceAll('Nexora-v1.0-NEW.apk', `${safeSlug}-v1.0-NEW.apk`)
+    .replaceAll('com/veltrix/superapp', pkgPath)
+    .replaceAll('Build Veltrix APK', `Build ${appName} APK`)
+    .replaceAll('Upload Veltrix v1.0 APK', `Upload ${appName} v1.0 APK`)
+    .replaceAll('Veltrix-v1.0-apk', `${safeSlug}-v1.0-apk`)
+    .replaceAll('Veltrix-v1.0-NEW.apk', `${safeSlug}-v1.0-NEW.apk`)
     .replaceAll('Build Ryft APK', `Build ${appName} APK`)
     .replaceAll('Upload Ryft v4.7 APK', `Upload ${appName} v1.0 APK`)
     .replaceAll('Ryft-v4.7-apk', `${safeSlug}-v1.0-apk`)
@@ -345,8 +345,8 @@ export async function downloadAndroidProjectZip(
     });
 
   const blob = await zip.generateAsync({ type: 'blob' });
-  const safeName = (config.appName.trim() || 'Nexora').replace(/[^a-zA-Z0-9_-]/g, '');
-  const filename = `${safeName || 'Nexora'}-android-apk-project.zip`;
+  const safeName = (config.appName.trim() || 'Veltrix').replace(/[^a-zA-Z0-9_-]/g, '');
+  const filename = `${safeName || 'Veltrix'}-android-apk-project.zip`;
 
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

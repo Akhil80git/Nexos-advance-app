@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.content.ContentValues
 import android.content.Context
@@ -1362,7 +1362,7 @@ object TurboSaverEngine {
             conn = (URL(jsonUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 6500
                 readTimeout = 8000
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Android 14; Mobile) Nexora/1.0")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Android 14; Mobile) Veltrix/1.0")
                 setRequestProperty("Accept", "application/json")
             }
             if (conn.responseCode !in 200..299) {
@@ -1718,7 +1718,7 @@ object TurboSaverEngine {
     private fun acquireDownloadWakeLock(context: Context): PowerManager.WakeLock? {
         return try {
             val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return null
-            pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nexora:MovieDownloadLock").apply {
+            pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Veltrix:MovieDownloadLock").apply {
                 setReferenceCounted(false)
                 acquire(60L * 60L * 1000L) // Up to 60 minutes for huge movies
             }

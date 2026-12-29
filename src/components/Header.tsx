@@ -29,7 +29,7 @@ export function Header({
   isExporting,
 }: HeaderProps) {
   const [logoFailed, setLogoFailed] = useState(false);
-  const displayName = appName.trim() || 'Nexora';
+  const displayName = appName.trim() || 'Veltrix';
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-zinc-200/80 bg-[#F5F5F7]/80 backdrop-blur-2xl dark:border-white/[0.06] dark:bg-[#050507]/80">

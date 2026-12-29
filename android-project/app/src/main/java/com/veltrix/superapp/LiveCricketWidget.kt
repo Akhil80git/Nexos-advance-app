@@ -1,4 +1,4 @@
-package com.nexora.superapp
+package com.veltrix.superapp
 
 import android.app.Activity
 import android.graphics.Color
@@ -22,7 +22,7 @@ import java.net.URL
 /**
  * Lightweight live cricket scores strip shown below Home apps when enabled in Settings.
  * Fetches ESPNcricinfo public live scores RSS (no API key required) and renders
- * horizontally scrollable match cards that open live scorecards directly in Nexora.
+ * horizontally scrollable match cards that open live scorecards directly in Veltrix.
  */
 object LiveCricketWidget {
 

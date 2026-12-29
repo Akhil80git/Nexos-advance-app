@@ -4,18 +4,19 @@ plugins {
 }
 
 android {
-    namespace = "com.nexora.superapp"
+    namespace = "com.veltrix.superapp"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.nexora.superapp"
+        applicationId = "com.veltrix.superapp"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
 
         ndk {
-            abiFilters.addAll(setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            // Keep only arm64-v8a (99% of modern Android phones) for ultra-small ~65-75 MB APK with all features intact
+            abiFilters.addAll(setOf("arm64-v8a"))
         }
     }
 

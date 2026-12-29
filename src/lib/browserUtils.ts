@@ -85,8 +85,8 @@ export const GROUP_COLOR_SWATCHES = [
 ];
 
 export const DEFAULT_CONFIG: BrowserConfig = {
-  appName: 'Nexora',
-  packageId: 'com.nexora.superapp',
+  appName: 'Veltrix',
+  packageId: 'com.veltrix.superapp',
   accentColor: '#FF4D2A',
   searchEngine: 'google',
   adBlockEnabled: true,
@@ -403,8 +403,8 @@ export function formatShortTime(ts: number): string {
 
 export function sanitizePackageId(pkg: string): string {
   const clean = pkg.toLowerCase().replace(/[^a-z0-9.]/g, '');
-  if (!clean.includes('.')) return 'com.nexora.superapp';
-  return clean.replace(/\.{2,}/g, '.').replace(/^\.+|\.+$/g, '') || 'com.nexora.superapp';
+  if (!clean.includes('.')) return 'com.veltrix.superapp';
+  return clean.replace(/\.{2,}/g, '.').replace(/^\.+|\.+$/g, '') || 'com.veltrix.superapp';
 }
 
 export function makeId(prefix: string): string {
