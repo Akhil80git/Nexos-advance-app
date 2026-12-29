@@ -5812,13 +5812,13 @@ HANDLERS.vedit = (root)=>{
     renderAll();
   }
 
-  // Hidden media elements + trackable ObjectURLs
+  // Hidden media elements + trackable ObjectURLs (avoid crossOrigin on local blob: URLs)
   const ownedUrls = [];
   const trackUrl = (u)=>{ ownedUrls.push(u); return u; };
   const mainVid = document.createElement('video');
-  mainVid.playsInline = true; mainVid.setAttribute('playsinline',''); mainVid.preload = 'auto'; mainVid.crossOrigin = 'anonymous';
+  mainVid.playsInline = true; mainVid.setAttribute('playsinline',''); mainVid.preload = 'auto';
   const audEl = document.createElement('audio');
-  audEl.preload = 'auto'; audEl.crossOrigin = 'anonymous';
+  audEl.preload = 'auto';
 
   // Web Audio mixer (for Free Music synth + Export capture)
   let actx = null, mixDest = null, freeTimer = null, freeStep = 0;
@@ -5923,12 +5923,13 @@ HANDLERS.vedit = (root)=>{
     }, stepMs);
   }
 
-  // Hidden file inputs
-  const inpMain = el('input',{type:'file',accept:'video/*',style:'display:none'});
-  const inpMainPhoto = el('input',{type:'file',accept:'image/*',style:'display:none'});
-  const inpOverlayImg = el('input',{type:'file',accept:'image/*',style:'display:none'});
-  const inpPipVid = el('input',{type:'file',accept:'video/*',style:'display:none'});
-  const inpAudFile = el('input',{type:'file',accept:'audio/*',style:'display:none'});
+  // Visually-hidden file inputs with native label bindings (works reliably across Android WebView, iOS & Desktop)
+  const hiddenInpCss = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  const inpMain = el('input',{id:'vxvInpMain',type:'file',accept:'video/*',tabindex:'-1',style:hiddenInpCss});
+  const inpMainPhoto = el('input',{id:'vxvInpMainPhoto',type:'file',accept:'image/*',tabindex:'-1',style:hiddenInpCss});
+  const inpOverlayImg = el('input',{id:'vxvInpOverlayImg',type:'file',accept:'image/*',tabindex:'-1',style:hiddenInpCss});
+  const inpPipVid = el('input',{id:'vxvInpPipVid',type:'file',accept:'video/*',tabindex:'-1',style:hiddenInpCss});
+  const inpAudFile = el('input',{id:'vxvInpAudFile',type:'file',accept:'audio/*',tabindex:'-1',style:hiddenInpCss});
 
   // Mount shell
   root.innerHTML = '';
@@ -5941,7 +5942,7 @@ HANDLERS.vedit = (root)=>{
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTm);
-    toastTm = setTimeout(()=>toastEl.classList.remove('show'), 1900);
+    toastTm = setTimeout(()=>toastEl.classList.remove('show'), 2100);
   }
 
   // Top Bar
@@ -5974,8 +5975,8 @@ HANDLERS.vedit = (root)=>{
     <h3>Start Your Edit</h3>
     <p>Video daalo, trim &amp; cut karo, kahin bhi photo ya 2nd video lagao, aur local / free / YT songs set karke HD export karo.</p>
     <div class="vxv-empty-cta">
-      <button class="vxv-btn pri" type="button" id="vxvPickVid">+ Pick Video</button>
-      <button class="vxv-btn sec" type="button" id="vxvPickPhoto">Photo Clip</button>
+      <label class="vxv-btn pri" for="vxvInpMain" role="button">+ Pick Video</label>
+      <label class="vxv-btn sec" for="vxvInpMainPhoto" role="button">Photo Clip</label>
     </div>
   `);
   stage.append(emptyBox, canvasWrap);
@@ -6023,8 +6024,7 @@ HANDLERS.vedit = (root)=>{
   shell.append(topBar, stage, transBar, tlWrap, panel, dock, modal, toastEl);
   root.appendChild(shell);
 
-  emptyBox.querySelector('#vxvPickVid').onclick = ()=> inpMain.click();
-  emptyBox.querySelector('#vxvPickPhoto').onclick = ()=> inpMainPhoto.click();
+  // Native label-for triggers open file pickers directly without JS blocking
 
   function updateTopBar(){
     btnUndo.disabled = undoStack.length === 0;
@@ -6527,11 +6527,14 @@ HANDLERS.vedit = (root)=>{
   function loadMainVideo(file){
     if(!file) return;
     stopPlayback();
+    toast('Loading video…');
+    let settled = false;
     const url = trackUrl(URL.createObjectURL(file));
-    mainVid.src = url;
-    mainVid.onloadedmetadata = ()=>{
-      const dur = Math.max(0.5, mainVid.duration || 1);
-      S.hasMain = true; S.mainType = 'video'; S.mainName = file.name; S.mainUrl = url; S.mainImg = null;
+    const finishLoad = ()=>{
+      if(settled) return;
+      settled = true;
+      const dur = Math.max(0.5, Number.isFinite(mainVid.duration) && mainVid.duration > 0 ? mainVid.duration : 1);
+      S.hasMain = true; S.mainType = 'video'; S.mainName = file.name || 'Video'; S.mainUrl = url; S.mainImg = null;
       S.duration = dur; S.trimIn = 0; S.trimOut = dur; S.curTime = 0;
       S.segments = [{ id: nextId('seg'), start: 0, end: dur, deleted: false }];
       S.selected = { type:'seg', id: S.segments[0].id };
@@ -6539,16 +6542,19 @@ HANDLERS.vedit = (root)=>{
       emptyBox.classList.add('hidden');
       canvasWrap.classList.remove('hidden');
       transBar.classList.remove('hidden');
-      // Pick nice default aspect matching video
       const r = (mainVid.videoWidth||9) / (mainVid.videoHeight||16);
       S.aspect = r > 1.25 ? '16:9' : (r < 0.85 ? '9:16' : '1:1');
       resizeCanvasDisplay();
-      mainVid.currentTime = 0.01;
+      try{ mainVid.currentTime = 0.01; }catch{}
       mainVid.onseeked = ()=>{ drawFrame(); mainVid.onseeked = null; };
       renderAll();
       toast('Video ready! Tap Play or Cut');
     };
-    mainVid.onerror = ()=> toast('Could not read video format');
+    mainVid.onloadedmetadata = finishLoad;
+    mainVid.onloadeddata = finishLoad;
+    mainVid.onerror = ()=> toast('Video format supported nahi hai — MP4 try karein');
+    mainVid.src = url;
+    try{ mainVid.load(); }catch{}
   }
   function loadMainPhoto(file){
     if(!file) return;
@@ -6594,23 +6600,30 @@ HANDLERS.vedit = (root)=>{
   inpPipVid.onchange = (e)=>{
     const f = e.target.files?.[0]; e.target.value='';
     if(!f || !S.hasMain) return;
+    toast('Adding 2nd video…');
     const url = trackUrl(URL.createObjectURL(f));
     const v = document.createElement('video');
-    v.playsInline = true; v.setAttribute('playsinline',''); v.preload='auto'; v.crossOrigin='anonymous'; v.src = url;
-    v.onloadedmetadata = ()=>{
+    v.playsInline = true; v.setAttribute('playsinline',''); v.preload='auto';
+    let done = false;
+    const ready = ()=>{
+      if(done) return; done = true;
       pushUndo();
       const st = Number(S.curTime.toFixed(1));
-      const maxD = Math.min(S.duration - st, v.duration || 5);
-      const p = { id: nextId('pip'), kind:'pip', name: f.name.replace(/\.[^.]+$/,'').slice(0,16), url, vid: v, x:0.72, y:0.26, scale:0.36, opacity:1, radius:16, vol:0.7, start:st, end:Number(Math.min(S.duration, st + Math.max(0.8, maxD)).toFixed(1)) };
+      const maxD = Math.min(S.duration - st, (Number.isFinite(v.duration)&&v.duration>0)?v.duration:5);
+      const p = { id: nextId('pip'), kind:'pip', name: (f.name||'PiP').replace(/\.[^.]+$/,'').slice(0,16), url, vid: v, x:0.72, y:0.26, scale:0.36, opacity:1, radius:16, vol:0.7, start:st, end:Number(Math.min(S.duration, st + Math.max(0.8, maxD)).toFixed(1)) };
       S.pips.push(p);
       S.selected = { type:'pip', id: p.id };
       S.tab = 'pip';
-      v.currentTime = 0.01;
+      try{ v.currentTime = 0.01; }catch{}
       v.onseeked = ()=>{ drawFrame(); v.onseeked = null; };
       renderAll();
       toast('2nd video added! Drag to place PiP');
     };
+    v.onloadedmetadata = ready;
+    v.onloadeddata = ready;
     v.onerror = ()=> toast('Could not load overlay video');
+    v.src = url;
+    try{ v.load(); }catch{}
   };
   inpAudFile.onchange = (e)=>{
     const f = e.target.files?.[0]; e.target.value='';
@@ -6651,8 +6664,8 @@ HANDLERS.vedit = (root)=>{
 
     if(S.tab === 'media'){
       sec.append(el('div',{class:'vxv-row'},
-        `<button class="vxv-btn pri sm" id="vmVid">${S.hasMain?'Replace Video':'+ Pick Video'}</button>
-         <button class="vxv-btn sec sm" id="vmPho">${S.hasMain?'Photo Clip':'+ Photo Clip'}</button>`));
+        `<label class="vxv-btn pri sm" for="vxvInpMain" role="button">${S.hasMain?'Replace Video':'+ Pick Video'}</label>
+         <label class="vxv-btn sec sm" for="vxvInpMainPhoto" role="button">${S.hasMain?'Photo Clip':'+ Photo Clip'}</label>`));
       if(S.hasMain){
         const aspRow = el('div',{class:'vxv-row'});
         aspRow.append(el('span',{class:'vxv-lbl',style:'margin-right:2px'},'Ratio'));
@@ -6674,17 +6687,19 @@ HANDLERS.vedit = (root)=>{
           `Loaded: <b style="color:#f1f5f9">${esc(S.mainName)}</b> · ${fmtT(S.duration)}`));
       } else {
         sec.append(el('div',{style:'font-size:11px;color:#64748b;line-height:1.45'},
-          'Tip: Video select karne ke baad timeline pe drag karke kahin bhi Cut, Image, PiP Video ya Gana set karein.'));
+          'Tip: Video ya Photo select karne ke baad timeline pe drag karke kahin bhi Cut, Image, PiP Video ya Gana set karein.'));
       }
       panel.append(sec);
-      sec.querySelector('#vmVid').onclick = ()=> inpMain.click();
-      sec.querySelector('#vmPho').onclick = ()=> inpMainPhoto.click();
       return;
     }
 
     if(!S.hasMain){
-      sec.append(el('div',{style:'text-align:center;padding:24px 10px;color:#94a3b8;font-size:12px'},
-        'Pehle upar <b style="color:#c4b5fd">+ Pick Video</b> ya <b style="color:#c4b5fd">Photo Clip</b> select karein.'));
+      sec.append(el('div',{style:'text-align:center;padding:12px 10px;display:flex;flex-direction:column;gap:8px;align-items:center'},
+        `<div style="color:#94a3b8;font-size:11.5px">Editing shuru karne ke liye pehle video ya photo add karein:</div>
+         <div class="vxv-row" style="justify-content:center">
+           <label class="vxv-btn pri sm" for="vxvInpMain" role="button">+ Pick Video</label>
+           <label class="vxv-btn sec sm" for="vxvInpMainPhoto" role="button">+ Photo Clip</label>
+         </div>`));
       panel.append(sec);
       return;
     }
@@ -6745,7 +6760,7 @@ HANDLERS.vedit = (root)=>{
       const isPip = S.tab === 'pip';
       const arr = isPip ? S.pips : S.overlays;
       sec.append(el('div',{class:'vxv-row'},
-        `<button class="vxv-btn pri sm" id="voAdd">${isPip?'+ Add 2nd Video (PiP)':'+ Add Photo Overlay'}</button>`));
+        `<label class="vxv-btn pri sm" for="${isPip?'vxvInpPipVid':'vxvInpOverlayImg'}" role="button">${isPip?'+ Add 2nd Video (PiP)':'+ Add Photo Overlay'}</label>`));
       if(arr.length){
         const listRow = el('div',{class:'vxv-row'});
         arr.forEach((it,i)=>{
@@ -6790,7 +6805,6 @@ HANDLERS.vedit = (root)=>{
           isPip ? 'Video ke upar dusra video lagane ke liye "+ Add 2nd Video (PiP)" dabayein. Preview pe drag karke kahin bhi set karein.' : 'Video me kahin bhi logo, sticker ya photo lagane ke liye "+ Add Photo Overlay" dabayein.'));
       }
       panel.append(sec);
-      sec.querySelector('#voAdd').onclick = ()=> isPip ? inpPipVid.click() : inpOverlayImg.click();
       return;
     }
 
@@ -6804,7 +6818,7 @@ HANDLERS.vedit = (root)=>{
       sec.append(subRow);
 
       if(S.musicSub === 'local'){
-        sec.append(el('button',{class:'vxv-btn pri sm',type:'button',onclick:()=>inpAudFile.click()},
+        sec.append(el('label',{class:'vxv-btn pri sm',for:'vxvInpAudFile',role:'button'},
           S.audio?.kind==='local' ? '↺ Change Local Song' : '+ Pick Song from Phone (MP3 / M4A)'));
       } else if(S.musicSub === 'free'){
         FREE_TRACKS.forEach(tr=>{

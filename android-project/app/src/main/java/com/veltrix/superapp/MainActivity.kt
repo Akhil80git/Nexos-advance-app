@@ -2,6 +2,7 @@ package com.veltrix.superapp
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -33,6 +34,7 @@ import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -192,6 +194,72 @@ class MainActivity : AppCompatActivity() {
                 try { req.deny() } catch (_: Exception) {}
             }
         }
+    private var pendingFilePathCallback: ValueCallback<Array<Uri>>? = null
+    private val webFileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val callback = pendingFilePathCallback ?: return@registerForActivityResult
+            pendingFilePathCallback = null
+            if (result.resultCode != Activity.RESULT_OK) {
+                callback.onReceiveValue(null)
+                return@registerForActivityResult
+            }
+            val data = result.data
+            val uris = mutableListOf<Uri>()
+            try {
+                val clip = data?.clipData
+                if (clip != null && clip.itemCount > 0) {
+                    for (i in 0 until clip.itemCount) {
+                        clip.getItemAt(i)?.uri?.let { uris.add(it) }
+                    }
+                } else {
+                    data?.data?.let { uris.add(it) }
+                }
+            } catch (_: Exception) {}
+            callback.onReceiveValue(if (uris.isNotEmpty()) uris.toTypedArray() else null)
+        }
+
+    private fun handleWebFileChooser(
+        filePathCallback: ValueCallback<Array<Uri>>?,
+        fileChooserParams: WebChromeClient.FileChooserParams?
+    ): Boolean {
+        if (filePathCallback == null) return false
+        pendingFilePathCallback?.onReceiveValue(null)
+        pendingFilePathCallback = filePathCallback
+        return try {
+            val rawTypes = fileChooserParams?.acceptTypes
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+            val primaryMime = when {
+                rawTypes.isEmpty() -> "*/*"
+                rawTypes.size == 1 -> rawTypes.first()
+                else -> "*/*"
+            }
+            val pickIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = primaryMime
+                if (rawTypes.size > 1) {
+                    putExtra(Intent.EXTRA_MIME_TYPES, rawTypes.toTypedArray())
+                }
+                if (fileChooserParams?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                }
+            }
+            val title = when {
+                primaryMime.startsWith("video/") -> "Select Video"
+                primaryMime.startsWith("image/") -> "Select Photo"
+                primaryMime.startsWith("audio/") -> "Select Song / Audio"
+                else -> "Choose File"
+            }
+            webFileChooserLauncher.launch(Intent.createChooser(pickIntent, title))
+            true
+        } catch (_: Exception) {
+            pendingFilePathCallback?.onReceiveValue(null)
+            pendingFilePathCallback = null
+            Toast.makeText(this, "Could not open file picker", Toast.LENGTH_SHORT).show()
+            false
+        }
+    }
     private lateinit var appsHubOverlay: FrameLayout
     private lateinit var appsHubTitle: TextView
     private lateinit var appsHubSubtitle: TextView
@@ -2148,6 +2216,14 @@ class MainActivity : AppCompatActivity() {
                         webMediaPermissionLauncher.launch(needed.distinct().toTypedArray())
                     }
                 }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                return handleWebFileChooser(filePathCallback, fileChooserParams)
             }
         }
 
@@ -5384,6 +5460,14 @@ class MainActivity : AppCompatActivity() {
                             webMediaPermissionLauncher.launch(missing.toTypedArray())
                         }
                     }
+                }
+
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    return handleWebFileChooser(filePathCallback, fileChooserParams)
                 }
             }
 
