@@ -16,7 +16,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.speech.tts.TextToSpeech
 import android.text.TextUtils
+import java.util.Locale
 import android.view.ActionMode
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -259,6 +261,56 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Could not open file picker", Toast.LENGTH_SHORT).show()
             false
         }
+    }
+    private var kidsTts: TextToSpeech? = null
+    private var kidsTtsReady = false
+
+    private fun ensureKidsTts(onReady: (() -> Unit)? = null) {
+        if (kidsTts != null) {
+            if (kidsTtsReady) onReady?.invoke()
+            return
+        }
+        try {
+            kidsTts = TextToSpeech(this) { status ->
+                kidsTtsReady = (status == TextToSpeech.SUCCESS)
+                if (kidsTtsReady) {
+                    try {
+                        kidsTts?.setSpeechRate(0.92f)
+                        kidsTts?.setPitch(1.06f)
+                    } catch (_: Exception) {}
+                    onReady?.invoke()
+                }
+            }
+        } catch (_: Exception) {
+            kidsTtsReady = false
+        }
+    }
+
+    private fun speakKidsText(rawText: String, langTag: String) {
+        val text = rawText.trim()
+        if (text.isEmpty()) return
+        val doSpeak = {
+            try {
+                val tts = kidsTts
+                if (tts != null && kidsTtsReady) {
+                    val targetLocale = if (langTag.startsWith("hi", ignoreCase = true)) {
+                        Locale("hi", "IN")
+                    } else {
+                        Locale("en", "IN")
+                    }
+                    val res = tts.isLanguageAvailable(targetLocale)
+                    if (res >= TextToSpeech.LANG_AVAILABLE) {
+                        tts.language = targetLocale
+                    } else if (langTag.startsWith("hi", ignoreCase = true)) {
+                        tts.language = Locale("hi")
+                    } else {
+                        tts.language = Locale.US
+                    }
+                    tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vx_kids_${System.currentTimeMillis()}")
+                }
+            } catch (_: Exception) {}
+        }
+        if (kidsTtsReady) doSpeak() else ensureKidsTts { doSpeak() }
     }
     private lateinit var appsHubOverlay: FrameLayout
     private lateinit var appsHubTitle: TextView
@@ -1785,6 +1837,9 @@ class MainActivity : AppCompatActivity() {
             ytMusicController.onHostDestroy()
         }
         destroyExploreWebView()
+        try { kidsTts?.stop(); kidsTts?.shutdown() } catch (_: Exception) {}
+        kidsTts = null
+        kidsTtsReady = false
         stopBackgroundService()
         super.onDestroy()
     }
@@ -5388,6 +5443,21 @@ class MainActivity : AppCompatActivity() {
                     if (clean.isEmpty()) return
                     store.recordRecentQuickApp(clean)
                     runOnUiThread { renderQuickSites() }
+                }
+
+                @JavascriptInterface
+                fun speak(text: String?, lang: String?) {
+                    val clean = text?.trim().orEmpty()
+                    if (clean.isEmpty()) return
+                    val cleanLang = lang?.trim().orEmpty().ifEmpty { "en-IN" }
+                    runOnUiThread { speakKidsText(clean, cleanLang) }
+                }
+
+                @JavascriptInterface
+                fun stopSpeak() {
+                    runOnUiThread {
+                        try { kidsTts?.stop() } catch (_: Exception) {}
+                    }
                 }
 
                 @JavascriptInterface
